@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Acquisition Cost Calculator</title>
+<style>
+  :root {
+    --bg: #f6f5f1; --surface: #ffffff; --text: #1d1d1b; --muted: #6b6a65;
+    --border: #e2e0d9; --accent: #2f5d50; --accent-soft: #e3ece8;
+    --add: #2f5d50; --sub: #a4492f; --prem: #b7862a; --fee: #5a6b8c;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #151614; --surface: #1f201d; --text: #ecebe6; --muted: #9c9b94;
+      --border: #33342f; --accent: #7fbfa9; --accent-soft: #24302b;
+      --add: #7fbfa9; --sub: #e08a6c; --prem: #e0b65e; --fee: #95a6c8;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #151614; --surface: #1f201d; --text: #ecebe6; --muted: #9c9b94;
+    --border: #33342f; --accent: #7fbfa9; --accent-soft: #24302b;
+    --add: #7fbfa9; --sub: #e08a6c; --prem: #e0b65e; --fee: #95a6c8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 1040px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: 28px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .lede { color: var(--muted); margin: 0 0 28px; max-width: 62ch; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+  @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+  .card h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 14px; }
+  .card + .card { margin-top: 20px; }
+  label { display: grid; grid-template-columns: 1fr 150px; gap: 12px; align-items: center; padding: 7px 0; }
+  label span small { display: block; color: var(--muted); font-size: 12px; }
+  input {
+    width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px;
+    background: var(--bg); color: var(--text); font: inherit; text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .sign { font-weight: 600; width: 1.2em; display: inline-block; }
+  .sign.add { color: var(--add); } .sign.sub { color: var(--sub); }
+  .units { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; color: var(--muted); font-size: 13px; }
+  select { padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font: inherit; }
+  .bridge { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .bridge td { padding: 7px 0; border-bottom: 1px solid var(--border); }
+  .bridge td:last-child { text-align: right; }
+  .bridge tr.total td { font-weight: 650; border-bottom: none; padding-top: 10px; }
+  .bridge tr.sub-total td { font-weight: 600; background: var(--accent-soft); padding-left: 8px; padding-right: 8px; }
+  .hero { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 18px; }
+  .stat { background: var(--accent-soft); border-radius: 10px; padding: 14px; }
+  .stat .k { font-size: 12px; color: var(--muted); }
+  @media (max-width: 480px) { .hero { grid-template-columns: 1fr 1fr; } }
+  .stat .v { font-size: 20px; font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+  .stat.main { grid-column: 1 / -1; background: var(--accent); color: var(--surface); }
+  .stat.main .k { color: inherit; opacity: .8; }
+  .stat.main .v { font-size: 32px; }
+  .bar { display: flex; height: 14px; border-radius: 7px; overflow: hidden; margin: 6px 0 8px; background: var(--border); }
+  .bar div { height: 100%; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--muted); }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+  .multiples { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .multiples .stat .v { font-size: 18px; }
+  .note { font-size: 12px; color: var(--muted); margin-top: 14px; }
+  .actions { display: flex; gap: 8px; margin-top: 12px; }
+  button {
+    font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 8px; cursor: pointer;
+    border: 1px solid var(--border); background: var(--bg); color: var(--text);
+  }
+  button:hover { border-color: var(--accent); }
+  .lookup { margin-bottom: 20px; }
+  .lookup form { display: flex; gap: 8px; flex-wrap: wrap; }
+  .lookup input { width: 160px; text-align: left; text-transform: uppercase; font-weight: 600; letter-spacing: .03em; }
+  .lookup button.primary { background: var(--accent); color: var(--surface); border-color: var(--accent); font-weight: 600; }
+  .lookup button:disabled { opacity: .6; cursor: wait; }
+  .status { font-size: 13px; color: var(--muted); margin-top: 10px; }
+  .status.error { color: var(--sub); }
+  .status h3 { font-size: 16px; color: var(--text); margin: 0 0 6px; }
+  .status ul { margin: 4px 0 0; padding-left: 18px; }
+  .status a { color: var(--accent); }
+  .status .warn { color: var(--prem); }
+  details { margin-top: 28px; }
+  summary { cursor: pointer; font-weight: 600; }
+  details p, details li { color: var(--muted); max-width: 70ch; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Acquisition Cost Calculator</h1>
+  <p class="lede">Work out what it really costs to buy a company. A buyer pays for the equity, takes on the debt and other claims, gets the cash, and usually pays a control premium and deal fees on top.</p>
+
+  <div class="card lookup">
+    <h2>Look up a company</h2>
+    <form id="lookup-form">
+      <input id="ticker" placeholder="Ticker, e.g. AAPL" autocomplete="off" aria-label="Ticker">
+      <button class="primary" id="lookup-btn" type="submit">Look up</button>
+    </form>
+    <div class="status" id="status">Fills in the share price from Yahoo Finance, and shares outstanding, cash and long-term debt from the company's latest 10-K (its annual report filed with the SEC).</div>
+  </div>
+
+  <div class="grid">
+    <section>
+      <div class="card">
+        <h2>1 · Market cap (equity value)</h2>
+        <div class="units">Amounts in
+          <select id="unit">
+            <option value="1">units</option>
+            <option value="1e3">thousands</option>
+            <option value="1e6" selected>millions</option>
+            <option value="1e9">billions</option>
+          </select>
+          (share price is always per share)
+        </div>
+        <label><span>Share price<small>Current market price per share</small></span><input id="price" type="number" step="any" value="50"></label>
+        <label><span>Diluted shares outstanding<small>Include options, RSUs, convertibles</small></span><input id="shares" type="number" step="any" value="200"></label>
+      </div>
+
+      <div class="card">
+        <h2>2 · Equity → enterprise value</h2>
+        <label><span><b class="sign add">+</b>Total debt<small>Long-term + current portion + short-term borrowings</small></span><input id="debt" type="number" step="any" value="3000"></label>
+        <label><span><b class="sign add">+</b>Preferred stock</span><input id="pref" type="number" step="any" value="0"></label>
+        <label><span><b class="sign add">+</b>Minority (non-controlling) interest</span><input id="mi" type="number" step="any" value="200"></label>
+        <label><span><b class="sign sub">−</b>Cash &amp; equivalents</span><input id="cash" type="number" step="any" value="1200"></label>
+      </div>
+
+      <div class="card">
+        <h2>3 · Deal terms</h2>
+        <label><span>Control premium (%)<small>Typically 20–40% over market price</small></span><input id="premium" type="number" step="any" value="30"></label>
+        <label><span>Transaction fees (%)<small>Advisory, legal, financing, as a % of purchase EV</small></span><input id="fees" type="number" step="any" value="2"></label>
+      </div>
+
+      <div class="card">
+        <h2>Optional · Valuation check</h2>
+        <label><span>Revenue (LTM)</span><input id="rev" type="number" step="any" placeholder="—"></label>
+        <label><span>EBITDA (LTM)</span><input id="ebitda" type="number" step="any" placeholder="—"></label>
+        <label><span>Net income (LTM)</span><input id="ni" type="number" step="any" placeholder="—"></label>
+      </div>
+    </section>
+
+    <section>
+      <div class="card">
+        <h2>Result</h2>
+        <div class="hero">
+          <div class="stat main"><div class="k">Total acquisition cost</div><div class="v" id="o-total">—</div></div>
+          <div class="stat"><div class="k">Market cap</div><div class="v" id="o-mcap">—</div></div>
+          <div class="stat"><div class="k">Enterprise value</div><div class="v" id="o-ev">—</div></div>
+          <div class="stat"><div class="k">Offer price / share</div><div class="v" id="o-offer">—</div></div>
+        </div>
+
+        <div class="bar" id="bar"></div>
+        <div class="legend">
+          <span><i style="background:var(--add)"></i>Equity at market</span>
+          <span><i style="background:var(--prem)"></i>Premium</span>
+          <span><i style="background:var(--fee)"></i>Net debt &amp; claims</span>
+          <span><i style="background:var(--sub)"></i>Fees</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Bridge</h2>
+        <table class="bridge"><tbody id="bridge"></tbody></table>
+        <div class="actions">
+          <button id="copy">Copy summary</button>
+          <button id="reset">Reset example</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Implied multiples (at offer)</h2>
+        <div class="multiples">
+          <div class="stat"><div class="k">EV / Revenue</div><div class="v" id="m-rev">—</div></div>
+          <div class="stat"><div class="k">EV / EBITDA</div><div class="v" id="m-ebitda">—</div></div>
+          <div class="stat"><div class="k">P / E</div><div class="v" id="m-pe">—</div></div>
+        </div>
+        <p class="note">Enter revenue, EBITDA or net income to see what multiple the buyer is paying.</p>
+      </div>
+    </section>
+  </div>
+
+  <details>
+    <summary>How it works</summary>
+    <ol>
+      <li><b>Market cap (equity value)</b> = share price × shares outstanding. This is what the stock market says the owners' stake is worth.</li>
+      <li><b>Enterprise value</b> = equity value + debt + preferred stock + minority interest − cash. A buyer takes on the company's debts and other claims but also gets its cash, so EV is the cost of the whole business.</li>
+      <li><b>Offer equity value</b> = equity value × (1 + control premium). Shareholders rarely sell at market price, so buyers pay extra for control.</li>
+      <li><b>Purchase EV</b> = offer equity value + net debt and other claims.</li>
+      <li><b>Total acquisition cost</b> = purchase EV + transaction fees.</li>
+    </ol>
+    <p>The default numbers are an illustrative example, not a real company. For a public company, take the share price from any quote site and the debt, cash, preferred and minority interest figures from the latest balance sheet (10-K / 10-Q or annual report).</p>
+  </details>
+</main>
+
+<script>
+  const ids = ["price","shares","debt","pref","mi","cash","premium","fees","rev","ebitda","ni"];
+  const defaults = {};
+  ids.forEach(id => defaults[id] = document.getElementById(id).value);
+  const $ = id => document.getElementById(id);
+  const num = id => { const v = parseFloat($(id).value); return isFinite(v) ? v : 0; };
+  const opt = id => { const v = parseFloat($(id).value); return isFinite(v) && v !== 0 ? v : null; };
+
+  const unitLabel = () => ({ "1": "", "1e3": "K", "1e6": "M", "1e9": "B" })[$("unit").value];
+  const fmt = v => {
+    const s = Math.abs(v).toLocaleString(undefined, { maximumFractionDigits: Math.abs(v) < 100 ? 2 : 0 });
+    return (v < 0 ? "−$" : "$") + s + unitLabel();
+  };
+  const fmtPrice = v => "$" + v.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const fmtX = v => v === null || !isFinite(v) ? "—" : v.toFixed(1) + "×";
+
+  let last = {};
+  function calc() {
+    const price = num("price"), shares = num("shares");
+    const debt = num("debt"), pref = num("pref"), mi = num("mi"), cash = num("cash");
+    const premium = num("premium") / 100, fees = num("fees") / 100;
+
+    const equity = price * shares;
+    const claims = debt + pref + mi - cash;
+    const ev = equity + claims;
+    const offerPrice = price * (1 + premium);
+    const premiumAmt = equity * premium;
+    const offerEquity = equity + premiumAmt;
+    const purchaseEV = offerEquity + claims;
+    const feeAmt = purchaseEV * fees;
+    const total = purchaseEV + feeAmt;
+
+    $("o-total").textContent = fmt(total);
+    $("o-offer").textContent = fmtPrice(offerPrice);
+    $("o-mcap").textContent = fmt(equity);
+    $("o-ev").textContent = fmt(ev);
+
+    const rows = [
+      ["Market cap (price × shares)", equity],
+      ["+ Debt", debt], ["+ Preferred stock", pref], ["+ Minority interest", mi], ["− Cash", -cash],
+      ["Enterprise value (market)", ev, "sub-total"],
+      [`+ Control premium (${(premium*100).toFixed(1)}%)`, premiumAmt],
+      ["Purchase enterprise value", purchaseEV, "sub-total"],
+      [`+ Transaction fees (${(fees*100).toFixed(1)}%)`, feeAmt],
+      ["Total acquisition cost", total, "total"],
+    ];
+    $("bridge").innerHTML = rows.map(([k, v, c]) =>
+      `<tr class="${c || ""}"><td>${k}</td><td>${fmt(v)}</td></tr>`).join("");
+
+    const parts = [[equity, "var(--add)"], [premiumAmt, "var(--prem)"], [Math.max(claims, 0), "var(--fee)"], [feeAmt, "var(--sub)"]];
+    const sum = parts.reduce((a, [v]) => a + Math.max(v, 0), 0) || 1;
+    $("bar").innerHTML = parts.map(([v, c]) =>
+      `<div style="width:${Math.max(v,0)/sum*100}%;background:${c}"></div>`).join("");
+
+    const rev = opt("rev"), eb = opt("ebitda"), ni = opt("ni");
+    $("m-rev").textContent = fmtX(rev ? purchaseEV / rev : null);
+    $("m-ebitda").textContent = fmtX(eb ? purchaseEV / eb : null);
+    $("m-pe").textContent = fmtX(ni ? offerEquity / ni : null);
+
+    last = { rows, offerPrice };
+    try { localStorage.setItem("acq-calc", JSON.stringify(Object.fromEntries([...ids, "unit"].map(i => [i, $(i).value])))); } catch (e) {}
+  }
+
+  try {
+    const saved = JSON.parse(localStorage.getItem("acq-calc") || "null");
+    if (saved) Object.entries(saved).forEach(([k, v]) => { if ($(k)) $(k).value = v; });
+  } catch (e) {}
+
+  ids.forEach(id => $(id).addEventListener("input", calc));
+
+  // Changing units converts the amounts, so the totals don't jump 1,000x.
+  const SCALED = ["shares", "debt", "pref", "mi", "cash", "rev", "ebitda", "ni"];
+  let prevUnit = parseFloat($("unit").value);
+  $("unit").addEventListener("change", () => {
+    const next = parseFloat($("unit").value), factor = prevUnit / next;
+    SCALED.forEach(id => {
+      const v = parseFloat($(id).value);
+      if (isFinite(v)) $(id).value = round(v * factor);
+    });
+    prevUnit = next;
+    calc();
+  });
+  $("reset").addEventListener("click", () => { ids.forEach(id => $(id).value = defaults[id]); $("unit").value = "1e6"; prevUnit = 1e6; calc(); });
+  $("copy").addEventListener("click", async () => {
+    const text = last.rows.map(([k, v]) => `${k}: ${fmt(v)}`).join("\n") + `\nOffer price per share: ${fmtPrice(last.offerPrice)}`;
+    try { await navigator.clipboard.writeText(text); $("copy").textContent = "Copied"; setTimeout(() => $("copy").textContent = "Copy summary", 1200); } catch (e) {}
+  });
+  // ---- Ticker lookup (needs `python server.py` running) ----
+  const API = location.protocol === "file:" ? "http://localhost:5050" : "";
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const setStatus = (html, isError) => { $("status").innerHTML = html; $("status").classList.toggle("error", !!isError); };
+  const round = v => +v.toPrecision(10);
+
+  $("lookup-form").addEventListener("submit", async e => {
+    e.preventDefault();
+    const ticker = $("ticker").value.trim();
+    if (!ticker) return;
+    const btn = $("lookup-btn");
+    btn.disabled = true; btn.textContent = "Looking up…";
+    setStatus(`Fetching ${esc(ticker.toUpperCase())} from Yahoo Finance and the SEC…`);
+    try {
+      let res;
+      try { res = await fetch(`${API}/api/lookup?ticker=${encodeURIComponent(ticker)}`); }
+      catch (err) { throw new Error("Can't reach the lookup server. In a terminal, run: python server.py — then open http://localhost:5050"); }
+      const data = await res.json().catch(() => ({ error: "The server sent an unreadable response." }));
+      if (!res.ok || data.error) throw new Error(data.error || `Lookup failed (${res.status}).`);
+
+      const unit = parseFloat($("unit").value);
+      const f = data.facts;
+      const val = k => f[k] ? f[k].value : 0;
+      $("price").value = round(data.price.price);
+      $("shares").value = round(val("shares") / unit);
+      $("cash").value = round(val("cash") / unit);
+      $("debt").value = round(val("debt") / unit);
+      $("pref").value = round(val("preferred") / unit);
+      $("mi").value = round(val("minority_interest") / unit);
+      ["rev", "ebitda", "ni"].forEach(id => $(id).value = "");
+      calc();
+
+      const src = (label, k) => f[k] && f[k].reported !== false
+        ? `<li>${label}: ${fmt(f[k].value / unit)} as of ${esc(f[k].as_of)} — <a href="${esc(f[k].url)}" target="_blank" rel="noopener">10-K filed ${esc(f[k].filed)}</a></li>`
+        : "";
+      const shareSrc = f.shares
+        ? `<li>Shares outstanding: ${(f.shares.value / 1e6).toLocaleString(undefined, { maximumFractionDigits: 1 })}M as of ${esc(f.shares.as_of)} — <a href="${esc(f.shares.url)}" target="_blank" rel="noopener">10-K filed ${esc(f.shares.filed)}</a></li>`
+        : "";
+      const debtParts = f.debt && f.debt.parts.length > 1
+        ? `<ul>${f.debt.parts.map(p => `<li>${esc(p.label)}: ${fmt(p.value / unit)}</li>`).join("")}</ul>` : "";
+      const when = new Date(data.price.as_of).toLocaleString();
+      setStatus(
+        `<h3>${esc(data.name)} (${esc(data.ticker)})</h3>` +
+        `<ul>` +
+        `<li>Share price: ${fmtPrice(data.price.price)} — Yahoo Finance, ${esc(when)}</li>` +
+        shareSrc + src("Cash &amp; equivalents", "cash") + src("Total debt", "debt") + debtParts +
+        src("Preferred stock", "preferred") + src("Minority interest", "minority_interest") +
+        (data.market_cap ? `<li><b>Market cap: ${fmt(data.market_cap / unit)}</b></li>` : "") +
+        `</ul>` +
+        data.warnings.map(w => `<div class="warn">⚠ ${esc(w)}</div>`).join("")
+      );
+    } catch (err) {
+      setStatus(esc(err.message), true);
+    } finally {
+      btn.disabled = false; btn.textContent = "Look up";
+    }
+  });
+
+  calc();
+</script>
+</body>
+</html>
