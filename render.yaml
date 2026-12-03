@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: acquisitions
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn server:app --bind 0.0.0.0:$PORT --workers 2 --timeout 60
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.14.6
+      - key: SEC_USER_AGENT
+        sync: false  # Render asks you for this value during setup

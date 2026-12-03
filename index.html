@@ -4,36 +4,45 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Acquisition Cost Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #f6f5f1; --surface: #ffffff; --text: #1d1d1b; --muted: #6b6a65;
-    --border: #e2e0d9; --accent: #2f5d50; --accent-soft: #e3ece8;
-    --add: #2f5d50; --sub: #a4492f; --prem: #b7862a; --fee: #5a6b8c;
+    --bg: #fbf6ee; --surface: #ffffff; --text: #2a1f1a; --muted: #75675d;
+    --border: #eadfce; --accent: #b3261e; --accent-soft: #f8e7e3; --green: #1f6b46;
+    --add: #1f6b46; --sub: #b3261e; --prem: #c8922a; --fee: #4a6b8a; --snow: #c9d6e3;
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
-      --bg: #151614; --surface: #1f201d; --text: #ecebe6; --muted: #9c9b94;
-      --border: #33342f; --accent: #7fbfa9; --accent-soft: #24302b;
-      --add: #7fbfa9; --sub: #e08a6c; --prem: #e0b65e; --fee: #95a6c8;
+      --bg: #0d1c14; --surface: #14281d; --text: #f3ede2; --muted: #a9b5a8;
+      --border: #284030; --accent: #d9443a; --accent-soft: #2c2a1e; --green: #6cc08f;
+      --add: #6cc08f; --sub: #ef7a6e; --prem: #e9bd5b; --fee: #8fb0d0; --snow: #ffffff;
     }
   }
   :root[data-theme="dark"] {
-    --bg: #151614; --surface: #1f201d; --text: #ecebe6; --muted: #9c9b94;
-    --border: #33342f; --accent: #7fbfa9; --accent-soft: #24302b;
-    --add: #7fbfa9; --sub: #e08a6c; --prem: #e0b65e; --fee: #95a6c8;
+    --bg: #0d1c14; --surface: #14281d; --text: #f3ede2; --muted: #a9b5a8;
+    --border: #284030; --accent: #d9443a; --accent-soft: #2c2a1e; --green: #6cc08f;
+    --add: #6cc08f; --sub: #ef7a6e; --prem: #e9bd5b; --fee: #8fb0d0; --snow: #ffffff;
   }
   * { box-sizing: border-box; }
   body {
     margin: 0; background: var(--bg); color: var(--text);
     font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   }
-  main { max-width: 1040px; margin: 0 auto; padding: 32px 16px 64px; }
-  h1 { font-size: 28px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .candy { height: 10px; background: repeating-linear-gradient(-45deg, var(--accent) 0 14px, var(--surface) 14px 28px, var(--green) 28px 42px, var(--surface) 42px 56px); }
+  #snow { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+  main { position: relative; z-index: 1; max-width: 1040px; margin: 0 auto; padding: 32px 16px 64px; }
+  .topline { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
+  .kicker { font-size: 13px; font-weight: 600; color: var(--green); letter-spacing: .04em; text-transform: uppercase; }
+  .snow-toggle { font-size: 12px; padding: 4px 10px; }
+  h1 { font-family: Fraunces, Georgia, serif; font-size: 38px; line-height: 1.15; margin: 0 0 8px; letter-spacing: -0.01em; }
+  h1 em { font-style: normal; color: var(--accent); }
   .lede { color: var(--muted); margin: 0 0 28px; max-width: 62ch; }
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
   @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
   .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
-  .card h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 14px; }
+  .card h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--green); margin: 0 0 14px; }
   .card + .card { margin-top: 20px; }
   label { display: grid; grid-template-columns: 1fr 150px; gap: 12px; align-items: center; padding: 7px 0; }
   label span small { display: block; color: var(--muted); font-size: 12px; }
@@ -57,9 +66,10 @@
   .stat .k { font-size: 12px; color: var(--muted); }
   @media (max-width: 480px) { .hero { grid-template-columns: 1fr 1fr; } }
   .stat .v { font-size: 20px; font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
-  .stat.main { grid-column: 1 / -1; background: var(--accent); color: var(--surface); }
+  .stat.main { grid-column: 1 / -1; background: var(--accent); color: #fff; position: relative; overflow: hidden; }
+  .stat.main::after { content: "🎁"; position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font-size: 40px; opacity: .9; }
   .stat.main .k { color: inherit; opacity: .8; }
-  .stat.main .v { font-size: 32px; }
+  .stat.main .v { font-family: Fraunces, Georgia, serif; font-size: 34px; }
   .bar { display: flex; height: 14px; border-radius: 7px; overflow: hidden; margin: 6px 0 8px; background: var(--border); }
   .bar div { height: 100%; }
   .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--muted); }
@@ -76,7 +86,8 @@
   .lookup { margin-bottom: 20px; }
   .lookup form { display: flex; gap: 8px; flex-wrap: wrap; }
   .lookup input { width: 160px; text-align: left; text-transform: uppercase; font-weight: 600; letter-spacing: .03em; }
-  .lookup button.primary { background: var(--accent); color: var(--surface); border-color: var(--accent); font-weight: 600; }
+  .lookup { border-top: 3px solid var(--green); }
+  .lookup button.primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
   .lookup button:disabled { opacity: .6; cursor: wait; }
   .status { font-size: 13px; color: var(--muted); margin-top: 10px; }
   .status.error { color: var(--sub); }
@@ -84,23 +95,33 @@
   .status ul { margin: 4px 0 0; padding-left: 18px; }
   .status a { color: var(--accent); }
   .status .warn { color: var(--prem); }
+  .monopoly { margin-top: 20px; background: var(--accent-soft); border-color: transparent; }
+  .monopoly h2 { color: var(--accent); }
+  .monopoly p { margin: 0; max-width: 70ch; }
+  footer { text-align: center; color: var(--muted); font-size: 13px; margin-top: 36px; }
   details { margin-top: 28px; }
   summary { cursor: pointer; font-weight: 600; }
   details p, details li { color: var(--muted); max-width: 70ch; }
 </style>
 </head>
 <body>
+<div class="candy" aria-hidden="true"></div>
+<canvas id="snow" aria-hidden="true"></canvas>
 <main>
-  <h1>Acquisition Cost Calculator</h1>
+  <div class="topline">
+    <span class="kicker">🎄 Acquisition Cost Calculator · Holiday edition</span>
+    <button class="snow-toggle" id="snow-toggle" type="button" aria-pressed="true">❄ Snow: on</button>
+  </div>
+  <h1>What would it cost to <em>buy the whole company?</em></h1>
   <p class="lede">Work out what it really costs to buy a company. A buyer pays for the equity, takes on the debt and other claims, gets the cash, and usually pays a control premium and deal fees on top.</p>
 
   <div class="card lookup">
     <h2>Look up a company</h2>
     <form id="lookup-form">
       <input id="ticker" placeholder="Ticker, e.g. AAPL" autocomplete="off" aria-label="Ticker">
-      <button class="primary" id="lookup-btn" type="submit">Look up</button>
+      <button class="primary" id="lookup-btn" type="submit">Look up 🎁</button>
     </form>
-    <div class="status" id="status">Fills in the share price from Yahoo Finance, and shares outstanding, cash and long-term debt from the company's latest 10-K (its annual report filed with the SEC).</div>
+    <div class="status" id="status">Fills in the share price from Yahoo Finance, and shares outstanding, cash, debt, preferred stock and minority interest from the company's latest 10-K (its annual report filed with the SEC).</div>
   </div>
 
   <div class="grid">
@@ -182,6 +203,11 @@
     </section>
   </div>
 
+  <div class="card monopoly">
+    <h2>🎲 Playing Monopoly this Christmas?</h2>
+    <p>Your cousin won't sell you Boardwalk? Run the numbers. Set the units to "units", enter the $400 price as the share price and 1 as the shares, add its mortgage (if any) as debt, and pick your control premium. Then make an offer they can't refuse.</p>
+  </div>
+
   <details>
     <summary>How it works</summary>
     <ol>
@@ -193,6 +219,7 @@
     </ol>
     <p>The default numbers are an illustrative example, not a real company. For a public company, take the share price from any quote site and the debt, cash, preferred and minority interest figures from the latest balance sheet (10-K / 10-Q or annual report).</p>
   </details>
+  <footer>Happy holidays and happy deal-making ✨</footer>
 </main>
 
 <script>
@@ -336,11 +363,56 @@
     } catch (err) {
       setStatus(esc(err.message), true);
     } finally {
-      btn.disabled = false; btn.textContent = "Look up";
+      btn.disabled = false; btn.textContent = "Look up 🎁";
     }
   });
 
   calc();
+
+  // ---- Snow (off for reduced motion; the choice is remembered) ----
+  (() => {
+    const canvas = $("snow"), ctx = canvas.getContext("2d"), toggle = $("snow-toggle");
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let on = !reduce, flakes = [], raf = null, w = 0, h = 0;
+    try { const s = localStorage.getItem("acq-snow"); if (s !== null) on = s === "1"; } catch (e) {}
+
+    const resize = () => {
+      const dpr = window.devicePixelRatio || 1;
+      w = innerWidth; h = innerHeight;
+      canvas.width = w * dpr; canvas.height = h * dpr;
+      canvas.style.width = w + "px"; canvas.style.height = h + "px";
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const count = Math.round(Math.min(90, w / 14));
+      flakes = Array.from({ length: count }, () => ({
+        x: Math.random() * w, y: Math.random() * h,
+        r: 1 + Math.random() * 2.5, s: 0.3 + Math.random() * 0.9, d: Math.random() * Math.PI * 2,
+      }));
+    };
+    const draw = () => {
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--snow").trim() || "#fff";
+      ctx.globalAlpha = 0.8;
+      for (const f of flakes) {
+        f.y += f.s; f.d += 0.01; f.x += Math.sin(f.d) * 0.4;
+        if (f.y > h + 5) { f.y = -5; f.x = Math.random() * w; }
+        ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill();
+      }
+      raf = requestAnimationFrame(draw);
+    };
+    const apply = () => {
+      toggle.textContent = on ? "❄ Snow: on" : "❄ Snow: off";
+      toggle.setAttribute("aria-pressed", String(on));
+      cancelAnimationFrame(raf);
+      if (on) draw(); else ctx.clearRect(0, 0, w, h);
+    };
+    toggle.addEventListener("click", () => {
+      on = !on;
+      try { localStorage.setItem("acq-snow", on ? "1" : "0"); } catch (e) {}
+      apply();
+    });
+    addEventListener("resize", resize);
+    resize(); apply();
+  })();
 </script>
 </body>
 </html>

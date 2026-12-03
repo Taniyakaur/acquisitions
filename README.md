@@ -13,6 +13,12 @@ export SEC_USER_AGENT="Your Name you@example.com"   # the SEC asks for a contact
 
 Then open http://localhost:5050.
 
+## Host it (Render)
+
+`render.yaml` sets up a free Render web service. On render.com choose
+**New → Blueprint**, pick this GitHub repo, and enter `SEC_USER_AGENT` when
+asked. Every push to `main` redeploys. Lookups are cached for 10 minutes.
+
 ## Where the numbers come from
 
 | Number | Source |
